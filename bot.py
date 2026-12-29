@@ -56,7 +56,7 @@ async def ask_ai(user_id: int, prompt: str) -> str:
 
 # --- Новые пары (<5 минут) ---
 async def fetch_new_pairs():
-    url = "https://api.dexscreener.com/latest/dex/pairs/solana"
+    url = "https://api.dexscreener.com/latest/dex/search?q=SOL"
     try:
         async with aiohttp.ClientSession() as session:
             async with session.get(url, timeout=10) as r:
@@ -73,8 +73,8 @@ async def fetch_new_pairs():
                 fresh.append({
                     "address": p.get("pairAddress"),
                     "symbol": (p.get("baseToken") or {}).get("symbol", "?"),
-                    "liquidity": (p.get("liquidity") or {}).get("usd", 0),
-                    "price": p.get("priceUsd"),
+                    "liquidity": (p.get("liquidity") or {}).get("usd", 0) or 0,
+                    "price": p.get("priceUsd") or "0",
                     "age_sec": int(age),
                 })
         return sorted(fresh, key=lambda x: x["age_sec"])
@@ -84,7 +84,7 @@ async def fetch_new_pairs():
 
 # --- Smart Money (эвристика по объёму) ---
 async def fetch_smart_money():
-    url = "https://api.dexscreener.com/latest/dex/pairs/solana"
+    url = "https://api.dexscreener.com/latest/dex/search?q=SOL"
     try:
         async with aiohttp.ClientSession() as session:
             async with session.get(url, timeout=10) as r:
@@ -97,10 +97,10 @@ async def fetch_smart_money():
             h24 = vol.get("h24", 0) or 0
             liq = (p.get("liquidity") or {}).get("usd", 0) or 0
             ch = (p.get("priceChange") or {}).get("h1", 0) or 0
-            if liq > 50_000 and h24 > 0 and h1 / h24 > 0.5 and ch > 10:
+            if liq > 30_000 and h24 > 0 and h1 / h24 > 0.3 and ch > 5:
                 out.append({
                     "symbol": (p.get("baseToken") or {}).get("symbol", "?"),
-                    "price": p.get("priceUsd"),
+                    "price": p.get("priceUsd") or "0",
                     "change_h1": ch,
                     "vol_h1": h1,
                     "address": p.get("pairAddress"),
