@@ -2,10 +2,9 @@
 import asyncio
 import os
 import time
-import json
 import aiohttp
 import aiosqlite
-from datetime import datetime, timedelta
+from datetime import datetime
 from aiogram import Bot, Dispatcher, types, F
 from aiogram.filters import CommandStart
 from aiogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton, CallbackQuery
@@ -26,21 +25,12 @@ bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
 scheduler = AsyncIOScheduler()
 _history = {}
-_seen_pairs = {}
 
-# Красивые обложки
 IMG_MAIN = "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1000&auto=format&fit=crop"
 IMG_NEW = "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?q=80&w=1000&auto=format&fit=crop"
 IMG_WHALE = "https://images.unsplash.com/photo-1568430462989-44163eb1752f?q=80&w=1000&auto=format&fit=crop"
 IMG_TOP = "https://images.unsplash.com/photo-1621761191319-c6fb62004040?q=80&w=1000&auto=format&fit=crop"
 IMG_LANG = "https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=1000&auto=format&fit=crop"
-
-class AlertState(StatesGroup):
-    waiting_for_age = State()
-    waiting_for_liq = State()
-
-class PairFilterState(StatesGroup):
-    waiting_age = State()
 
 class NewPairAlertState(StatesGroup):
     waiting_liq = State()
@@ -48,8 +38,7 @@ class NewPairAlertState(StatesGroup):
 TEXTS = {
     "ru": {
         "start_title": "🤖 <b>Solana Crypto Scout</b>",
-        "start_sub": "Твой AI-разведчик по Solana и мемкоинам.",
-        "start_choose_lang": "🌐 <b>Выбери язык:</b>",
+        "start_sub": "Твой AI-разведчик по Solana и мемкоинам.\n\n📊 Выбери раздел ниже.",
         "btn_new": "🆕 Свежие пары",
         "btn_smart": "🐋 Smart Money",
         "btn_ai": "🤖 Спросить AI",
@@ -61,7 +50,6 @@ TEXTS = {
         "btn_lang": "🌐 Язык",
         "btn_back": "⬅️ Назад",
         "btn_refresh": "🔄 Обновить",
-        "btn_chart": "📈 График",
         "ai_help": "✍️ Напиши свой вопрос про крипту или мемкоин.",
         "ai_thinking": "⏳ Думаю...",
         "new_title": "🆕 <b>Самые свежие пары</b>",
@@ -75,11 +63,26 @@ TEXTS = {
         "top_loss_title": "🩸 <b>Топ по падению 1ч</b>",
         "filter_title": "⏱ <b>Фильтр по возрасту</b>\n\nВыбери максимальный возраст пары:",
         "alert_title": "🔔 <b>Следить за новыми парами</b>",
-        "alert_ask_liq": "Введи минимальную ликвидность в $ (например 10000):",
-        "alert_set": "✅ Алерт установлен: ликвидность > ${liq}\n\nЯ буду присылать новые пары раз в 5 минут.",
+        "alert_intro": "🔔 <b>Следить за новыми парами</b>\n\n"
+                       "Я буду присылать новые пары каждые 5 минут.\n\n"
+                       "💧 <b>Ликвидность</b> — это сколько денег в пуле токена.\n"
+                       "Чем больше — тем меньше риск.\n\n"
+                       "✍️ <b>Введи минимальную ликвидность в $</b>\n"
+                       "Например: <code>500</code> или <code>5000</code>",
+        "alert_ask_liq": "✍️ Введи число (например 500):",
+        "alert_invalid": "❌ Это не число. Введи, например: <code>500</code>",
+        "alert_set": "✅ <b>Алерт установлен!</b>\n\n"
+                     "💧 Ликвидность: > <code>${liq}</code>\n"
+                     "⏱ Проверка: каждые 5 минут\n\n"
+                     "Я пришлю сообщение, когда появится новая пара с ликвидностью выше ${liq}.",
+        "alert_set_active": "🔔 <b>Твой алерт активен</b>\n\n"
+                            "💧 Ликвидность: > <code>${liq}</code>\n"
+                            "⏱ Проверка: каждые 5 минут",
         "alert_none": "❌ Нет активных алертов.",
         "alert_stop": "⏹ Остановить",
+        "alert_delete": "🗑 Удалить",
         "alert_stopped": "⏹ Алерт остановлен.",
+        "alert_deleted": "🗑 Алерт удалён.",
         "risk_low": "🟢 Низкий риск",
         "risk_med": "🟡 Средний риск",
         "risk_high": "🔴 Высокий риск",
@@ -87,11 +90,11 @@ TEXTS = {
         "lang_set": "🟣 Язык изменён!",
         "choose_lang": "🌐 <b>Выбери язык:</b>",
         "invalid_num": "❌ Введи число.",
+        "menu_hint": "💡 Нажми «🔔 Следить за новыми» — бот будет присылать новые пары каждые 5 минут.",
     },
     "en": {
         "start_title": "🤖 <b>Solana Crypto Scout</b>",
-        "start_sub": "Your AI scout for Solana and memecoins.",
-        "start_choose_lang": "🌐 <b>Choose language:</b>",
+        "start_sub": "Your AI scout for Solana and memecoins.\n\n📊 Choose a section below.",
         "btn_new": "🆕 New Pairs",
         "btn_smart": "🐋 Smart Money",
         "btn_ai": "🤖 Ask AI",
@@ -103,7 +106,6 @@ TEXTS = {
         "btn_lang": "🌐 Language",
         "btn_back": "⬅️ Back",
         "btn_refresh": "🔄 Refresh",
-        "btn_chart": "📈 Chart",
         "ai_help": "✍️ Ask a question about crypto or memecoins.",
         "ai_thinking": "⏳ Thinking...",
         "new_title": "🆕 <b>Freshest pairs</b>",
@@ -117,11 +119,26 @@ TEXTS = {
         "top_loss_title": "🩸 <b>Top losers 1h</b>",
         "filter_title": "⏱ <b>Age filter</b>\n\nChoose max pair age:",
         "alert_title": "🔔 <b>Watch new pairs</b>",
-        "alert_ask_liq": "Enter minimum liquidity in $ (e.g. 10000):",
-        "alert_set": "✅ Alert set: liquidity > ${liq}\n\nI'll notify you every 5 minutes.",
+        "alert_intro": "🔔 <b>Watch new pairs</b>\n\n"
+                       "I'll send new pairs every 5 minutes.\n\n"
+                       "💧 <b>Liquidity</b> — how much money is in the token pool.\n"
+                       "More = less risk.\n\n"
+                       "✍️ <b>Enter minimum liquidity in $</b>\n"
+                       "Example: <code>500</code> or <code>5000</code>",
+        "alert_ask_liq": "✍️ Enter a number (e.g. 500):",
+        "alert_invalid": "❌ Not a number. Enter e.g. <code>500</code>",
+        "alert_set": "✅ <b>Alert set!</b>\n\n"
+                     "💧 Liquidity: > <code>${liq}</code>\n"
+                     "⏱ Check: every 5 minutes\n\n"
+                     "I'll message you when a new pair appears with liquidity above ${liq}.",
+        "alert_set_active": "🔔 <b>Your alert is active</b>\n\n"
+                            "💧 Liquidity: > <code>${liq}</code>\n"
+                            "⏱ Check: every 5 minutes",
         "alert_none": "❌ No active alerts.",
         "alert_stop": "⏹ Stop",
+        "alert_delete": "🗑 Delete",
         "alert_stopped": "⏹ Alert stopped.",
+        "alert_deleted": "🗑 Alert deleted.",
         "risk_low": "🟢 Low risk",
         "risk_med": "🟡 Medium risk",
         "risk_high": "🔴 High risk",
@@ -129,11 +146,11 @@ TEXTS = {
         "lang_set": "🟣 Language changed!",
         "choose_lang": "🌐 <b>Choose language:</b>",
         "invalid_num": "❌ Enter a number.",
+        "menu_hint": "💡 Press «🔔 Watch New» — the bot will send new pairs every 5 minutes.",
     },
     "es": {
         "start_title": "🤖 <b>Solana Crypto Scout</b>",
-        "start_sub": "Tu explorador de Solana y memecoins.",
-        "start_choose_lang": "🌐 <b>Elige idioma:</b>",
+        "start_sub": "Tu explorador de Solana y memecoins.\n\n📊 Elige una sección abajo.",
         "btn_new": "🆕 Nuevos pares",
         "btn_smart": "🐋 Smart Money",
         "btn_ai": "🤖 Preguntar AI",
@@ -145,7 +162,6 @@ TEXTS = {
         "btn_lang": "🌐 Idioma",
         "btn_back": "⬅️ Atrás",
         "btn_refresh": "🔄 Actualizar",
-        "btn_chart": "📈 Gráfico",
         "ai_help": "✍️ Pregunta sobre cripto o memecoins.",
         "ai_thinking": "⏳ Pensando...",
         "new_title": "🆕 <b>Pares más nuevos</b>",
@@ -159,11 +175,26 @@ TEXTS = {
         "top_loss_title": "🩸 <b>Top bajadas 1h</b>",
         "filter_title": "⏱ <b>Filtro de edad</b>\n\nElige edad máxima:",
         "alert_title": "🔔 <b>Vigilar nuevos pares</b>",
-        "alert_ask_liq": "Ingresa liquidez mínima en $ (ej. 10000):",
-        "alert_set": "✅ Alerta activada: liquidez > ${liq}\n\nTe avisaré cada 5 minutos.",
+        "alert_intro": "🔔 <b>Vigilar nuevos pares</b>\n\n"
+                       "Te enviaré nuevos pares cada 5 minutos.\n\n"
+                       "💧 <b>Liquidez</b> — cuánto dinero hay en el pool.\n"
+                       "Más = menos riesgo.\n\n"
+                       "✍️ <b>Ingresa liquidez mínima en $</b>\n"
+                       "Ejemplo: <code>500</code> o <code>5000</code>",
+        "alert_ask_liq": "✍️ Ingresa un número (ej. 500):",
+        "alert_invalid": "❌ No es un número. Ingresa ej. <code>500</code>",
+        "alert_set": "✅ <b>¡Alerta activada!</b>\n\n"
+                     "💧 Liquidez: > <code>${liq}</code>\n"
+                     "⏱ Revisión: cada 5 minutos\n\n"
+                     "Te avisaré cuando aparezca un nuevo par con liquidez mayor a ${liq}.",
+        "alert_set_active": "🔔 <b>Tu alerta está activa</b>\n\n"
+                            "💧 Liquidez: > <code>${liq}</code>\n"
+                            "⏱ Revisión: cada 5 minutos",
         "alert_none": "❌ Sin alertas activas.",
         "alert_stop": "⏹ Detener",
+        "alert_delete": "🗑 Eliminar",
         "alert_stopped": "⏹ Alerta detenida.",
+        "alert_deleted": "🗑 Alerta eliminada.",
         "risk_low": "🟢 Riesgo bajo",
         "risk_med": "🟡 Riesgo medio",
         "risk_high": "🔴 Riesgo alto",
@@ -171,6 +202,7 @@ TEXTS = {
         "lang_set": "🟣 ¡Idioma cambiado!",
         "choose_lang": "🌐 <b>Elige idioma:</b>",
         "invalid_num": "❌ Ingresa un número.",
+        "menu_hint": "💡 Pulsa «🔔 Vigilar nuevos» — el bot enviará nuevos pares cada 5 minutos.",
     }
 }
 for _lc in ("ru", "es"):
@@ -234,8 +266,7 @@ async def fetch_pairs_from_profiles():
                 if prof.get("chainId") not in ("solana", None):
                     continue
                 addr = prof.get("tokenAddress")
-                if not addr:
-                    continue
+                if not addr: continue
                 try:
                     async with session.get(f"https://api.dexscreener.com/latest/dex/tokens/{addr}", timeout=10) as r2:
                         tdata = await r2.json()
@@ -318,7 +349,7 @@ async def start(message: Message):
     user = await get_user(message.from_user.id)
     lang = user["lang"]
     t = TEXTS[lang]
-    caption = f"{t['start_title']}\n\n{t['start_sub']}"
+    caption = f"{t['start_title']}\n\n{t['start_sub']}\n\n{t['menu_hint']}"
     kb = await build_main_kb(lang)
     try:
         await message.answer_photo(photo=IMG_MAIN, caption=caption, reply_markup=kb, parse_mode="HTML")
@@ -331,15 +362,14 @@ async def back_main(callback: CallbackQuery, state: FSMContext):
     user = await get_user(callback.from_user.id)
     lang = user["lang"]
     t = TEXTS[lang]
-    await send_menu(callback, f"{t['start_title']}\n\n{t['start_sub']}", await build_main_kb(lang), IMG_MAIN)
+    await send_menu(callback, f"{t['start_title']}\n\n{t['start_sub']}\n\n{t['menu_hint']}", await build_main_kb(lang), IMG_MAIN)
     await callback.answer()
 
 @dp.callback_query(F.data == "ai_help")
 async def ai_help(callback: CallbackQuery, state: FSMContext):
     await state.clear()
     user = await get_user(callback.from_user.id)
-    lang = user["lang"]
-    await callback.message.answer(TEXTS[lang]["ai_help"])
+    await callback.message.answer(TEXTS[user["lang"]]["ai_help"])
     await callback.answer()
 
 @dp.callback_query(F.data == "change_lang")
@@ -360,7 +390,7 @@ async def setlang(callback: CallbackQuery):
     await set_user_field(callback.from_user.id, "lang", lang)
     await callback.answer(TEXTS[lang]["lang_set"], show_alert=True)
     t = TEXTS[lang]
-    await send_menu(callback, f"{t['start_title']}\n\n{t['start_sub']}", await build_main_kb(lang), IMG_MAIN)
+    await send_menu(callback, f"{t['start_title']}\n\n{t['start_sub']}\n\n{t['menu_hint']}", await build_main_kb(lang), IMG_MAIN)
 
 # --- New pairs ---
 async def show_new_pairs(callback: CallbackQuery, user: dict, max_age: int):
@@ -375,8 +405,7 @@ async def show_new_pairs(callback: CallbackQuery, user: dict, max_age: int):
         for p in pairs[:10]:
             age_min = p["age_sec"] // 60
             age_str = f"{age_min} мин" if lang == "ru" and age_min < 60 else (f"{age_min // 60} ч" if lang == "ru" else (f"{age_min} min" if age_min < 60 else f"{age_min // 60} h"))
-            risk_key = risk_level(p["liquidity"], p["vol_h1"], p["age_sec"], p["change_h1"])
-            risk = t[risk_key]
+            risk = t[risk_level(p["liquidity"], p["vol_h1"], p["age_sec"], p["change_h1"])]
             text += (
                 f"🪙 <b>{p['symbol']}</b> · <i>{age_str}</i>\n"
                 f"💵 <code>${p['price']}</code>\n"
@@ -434,12 +463,12 @@ async def smart_money_handler(callback: CallbackQuery, state: FSMContext):
     else:
         text = t["smart_title"] + "\n━━━━━━━━━━━━━\n\n"
         for it in filtered:
-            risk_key = risk_level(it["liquidity"], it["vol_h1"], it["age_sec"], it["change_h1"])
+            risk = t[risk_level(it["liquidity"], it["vol_h1"], it["age_sec"], it["change_h1"])]
             text += (
                 f"🚀 <b>{it['symbol']}</b> · <b>{it['change_h1']:+.1f}%</b>\n"
                 f"💵 <code>${it['price']}</code>\n"
                 f"📊 Vol 1h: <code>${it['vol_h1']:,.0f}</code>\n"
-                f"{t['risk_line'].format(risk=t[risk_key], liq=it['liquidity'], vol=it['vol_h1'])}\n"
+                f"{t['risk_line'].format(risk=risk, liq=it['liquidity'], vol=it['vol_h1'])}\n"
                 f"🔗 <a href='https://dexscreener.com/solana/{it['address']}'>DexScreener</a>\n\n"
             )
     kb = InlineKeyboardMarkup(inline_keyboard=[
@@ -489,27 +518,36 @@ async def top_loss(callback: CallbackQuery):
 # --- Alerts ---
 @dp.callback_query(F.data == "alert_new")
 async def alert_new_start(callback: CallbackQuery, state: FSMContext):
+    await state.clear()
     user = await get_user(callback.from_user.id)
     t = TEXTS[user["lang"]]
     if user["alert_active"]:
         kb = InlineKeyboardMarkup(inline_keyboard=[
             [InlineKeyboardButton(text=t["alert_stop"], callback_data="alert_stop")],
+            [InlineKeyboardButton(text=t["alert_delete"], callback_data="alert_delete")],
             [InlineKeyboardButton(text=t["btn_back"], callback_data="main_menu")]
         ])
-        await send_menu(callback, t["alert_set"].format(liq=f"{user['alert_liq']:,.0f}"), kb, IMG_NEW)
+        await send_menu(callback, t["alert_set_active"].format(liq=f"{user['alert_liq']:,.0f}"), kb, IMG_NEW)
         await callback.answer(); return
-    await callback.message.delete()
-    msg = await callback.message.answer(t["alert_ask_liq"])
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=t["btn_back"], callback_data="main_menu")]
+    ])
+    try: await callback.message.delete()
+    except: pass
+    msg = await callback.message.answer(t["alert_intro"], reply_markup=kb, parse_mode="HTML")
     await state.update_data(prompt_id=msg.message_id)
     await state.set_state(NewPairAlertState.waiting_liq)
     await callback.answer()
 
 @dp.message(NewPairAlertState.waiting_liq)
 async def alert_new_liq(message: Message, state: FSMContext):
+    user = await get_user(message.from_user.id)
+    t = TEXTS[user["lang"]]
     try:
         val = float(message.text.replace(",", ".").replace("$", ""))
+        if val <= 0: raise ValueError
     except:
-        await message.answer(TEXTS[(await get_user(message.from_user.id))["lang"]]["invalid_num"])
+        await message.answer(t["alert_invalid"], parse_mode="HTML")
         return
     data = await state.get_data()
     if data.get("prompt_id"):
@@ -519,20 +557,32 @@ async def alert_new_liq(message: Message, state: FSMContext):
     except: pass
     await set_user_field(message.from_user.id, "alert_liq", val)
     await set_user_field(message.from_user.id, "alert_active", 1)
-    user = await get_user(message.from_user.id)
-    t = TEXTS[user["lang"]]
-    await message.answer(t["alert_set"].format(liq=f"{val:,.0f}"))
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=t["alert_stop"], callback_data="alert_stop")],
+        [InlineKeyboardButton(text=t["alert_delete"], callback_data="alert_delete")],
+        [InlineKeyboardButton(text=t["btn_back"], callback_data="main_menu")]
+    ])
+    await message.answer(t["alert_set"].format(liq=f"{val:,.0f}"), reply_markup=kb, parse_mode="HTML")
     await state.clear()
 
 @dp.callback_query(F.data == "alert_stop")
 async def alert_stop(callback: CallbackQuery):
     user = await get_user(callback.from_user.id)
-    await set_user_field(callback.from_user.id, "alert_active", 0)
     t = TEXTS[user["lang"]]
+    await set_user_field(callback.from_user.id, "alert_active", 0)
     await callback.answer(t["alert_stopped"], show_alert=True)
-    await send_menu(callback, f"{t['start_title']}\n\n{t['start_sub']}", await build_main_kb(user["lang"]), IMG_MAIN)
+    await send_menu(callback, f"{t['start_title']}\n\n{t['start_sub']}\n\n{t['menu_hint']}", await build_main_kb(user["lang"]), IMG_MAIN)
 
-# --- Auto notify (каждые 5 мин) ---
+@dp.callback_query(F.data == "alert_delete")
+async def alert_delete(callback: CallbackQuery):
+    user = await get_user(callback.from_user.id)
+    t = TEXTS[user["lang"]]
+    await set_user_field(callback.from_user.id, "alert_active", 0)
+    await set_user_field(callback.from_user.id, "alert_liq", 0)
+    await callback.answer(t["alert_deleted"], show_alert=True)
+    await send_menu(callback, f"{t['start_title']}\n\n{t['start_sub']}\n\n{t['menu_hint']}", await build_main_kb(user["lang"]), IMG_MAIN)
+
+# --- Auto notify ---
 async def auto_notify_new():
     try:
         pairs = await fetch_pairs_from_profiles()
@@ -574,8 +624,7 @@ async def auto_notify_new():
 @dp.message(F.text)
 async def on_text(message: Message):
     user = await get_user(message.from_user.id)
-    lang = user["lang"]
-    t = TEXTS[lang]
+    lang = user["lang"]; t = TEXTS[lang]
     thinking = await message.answer(t["ai_thinking"])
     answer = await ask_ai(message.from_user.id, message.text, lang)
     try: await thinking.delete()
