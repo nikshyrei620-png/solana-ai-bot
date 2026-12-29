@@ -435,7 +435,7 @@ async def filter_age_menu(callback: CallbackQuery, state: FSMContext):
          InlineKeyboardButton(text=t["age_15"], callback_data="age_900")],
         [InlineKeyboardButton(text=t["age_60"], callback_data="age_3600"),
          InlineKeyboardButton(text=t["age_1440"], callback_data="age_86400")],
-        [InlineKeyboardButton(text=t["btn_back"], callback_data="new_pairs")]
+        [InlineKeyboardButton(text=t["btn_back"], callback_data="main_menu")]
     ])
     await send_menu(callback, t["filter_title"], kb, IMG_NEW)
     await callback.answer()
