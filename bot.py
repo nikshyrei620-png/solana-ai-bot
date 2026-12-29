@@ -1,3 +1,4 @@
+# Solana AI Hunter — AI chat + New Pairs (<5 min) + Smart Money
 import asyncio
 import os
 import time
@@ -19,34 +20,41 @@ dp = Dispatcher()
 
 _history = {}
 
-# --- AI ---
+# --- AI (Groq, актуальная модель) ---
 async def ask_ai(user_id: int, prompt: str) -> str:
     if not GROQ_KEY:
-        return "❌ GROQ_API_KEY не настроен. Проверь Variables в Railway."
+        return "❌ GROQ_API_KEY не настроен. Добавь переменную в Railway → Variables."
     hist = _history.get(user_id, [])[-10:]
     messages = [
-        {"role": "system", "content": "Ты — крипто-ассистент. Отвечай кратко (до 8 строк), с эмодзи. Не даёшь финансовых советов. Про мемкоины всегда упоминай риск."}
+        {"role": "system", "content": (
+            "Ты — крипто-ассистент в Telegram-боте. Отвечай кратко (до 8 строк), с эмодзи. "
+            "Не даёшь финансовых советов, только объясняешь факты. "
+            "Про мемкоины всегда упоминай риск."
+        )}
     ] + hist + [{"role": "user", "content": prompt}]
     try:
         async with aiohttp.ClientSession() as session:
             async with session.post(
                 "https://api.groq.com/openai/v1/chat/completions",
                 headers={"Authorization": f"Bearer {GROQ_KEY}", "Content-Type": "application/json"},
-                json={"model": "llama-3.3-70b-versatile", "messages": messages, "max_tokens": 400},
+                json={
+                    "model": "openai/gpt-oss-120b",
+                    "messages": messages,
+                    "max_tokens": 400
+                },
                 timeout=30
             ) as r:
                 data = await r.json()
                 if "choices" in data:
                     return data["choices"][0]["message"]["content"]
-                else:
-                    err = data.get("error", {}).get("message", str(data))
-                    logger.error(f"Groq error: {err}")
-                    return f"❌ Ошибка Groq: {err}"
+                err = data.get("error", {}).get("message", str(data))
+                logger.error(f"Groq error: {err}")
+                return f"❌ Ошибка Groq: {err}"
     except Exception as e:
         logger.error(f"AI error: {e}")
         return f"❌ AI error: {e}"
 
-# --- Новые пары ---
+# --- Новые пары (<5 минут) ---
 async def fetch_new_pairs():
     url = "https://api.dexscreener.com/latest/dex/pairs/solana"
     try:
@@ -58,7 +66,8 @@ async def fetch_new_pairs():
         fresh = []
         for p in pairs:
             created = p.get("pairCreatedAt")
-            if not created: continue
+            if not created:
+                continue
             age = (now_ms - created) / 1000
             if age < 300:
                 fresh.append({
@@ -73,7 +82,7 @@ async def fetch_new_pairs():
         logger.error(f"new pairs error: {e}")
         return []
 
-# --- Smart Money ---
+# --- Smart Money (эвристика по объёму) ---
 async def fetch_smart_money():
     url = "https://api.dexscreener.com/latest/dex/pairs/solana"
     try:
@@ -135,7 +144,9 @@ async def new_pairs_menu(callback: CallbackQuery):
                 f"💧 Ликв: <code>${p['liquidity']:,.0f}</code>\n"
                 f"🔗 <a href='https://dexscreener.com/solana/{p['address']}'>DexScreener</a>\n\n"
             )
-    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🔄 Обновить", callback_data="new_pairs")]])
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🔄 Обновить", callback_data="new_pairs")]
+    ])
     await callback.message.answer(text, reply_markup=kb, parse_mode="HTML", disable_web_page_preview=True)
     await callback.answer()
 
@@ -153,7 +164,9 @@ async def smart_money_menu(callback: CallbackQuery):
                 f"📊 Объём 1ч: <code>${it['vol_h1']:,.0f}</code>\n"
                 f"🔗 <a href='https://dexscreener.com/solana/{it['address']}'>DexScreener</a>\n\n"
             )
-    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🔄 Обновить", callback_data="smart_money")]])
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🔄 Обновить", callback_data="smart_money")]
+    ])
     await callback.message.answer(text, reply_markup=kb, parse_mode="HTML", disable_web_page_preview=True)
     await callback.answer()
 
@@ -162,8 +175,10 @@ async def on_text(message: Message):
     user_id = message.from_user.id
     thinking = await message.answer("⏳ Думаю...")
     answer = await ask_ai(user_id, message.text)
-    try: await thinking.delete()
-    except: pass
+    try:
+        await thinking.delete()
+    except:
+        pass
     _history.setdefault(user_id, []).append({"role": "user", "content": message.text})
     _history[user_id].append({"role": "assistant", "content": answer})
     await message.answer(answer, parse_mode="HTML")
