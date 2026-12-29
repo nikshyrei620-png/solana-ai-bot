@@ -1,4 +1,4 @@
-# Solana AI Hunter — AI chat + New Pairs (<5 min) + Smart Money
+# Solana AI Hunter — AI chat + Fresh Pairs + Smart Money
 import asyncio
 import os
 import time
@@ -54,57 +54,85 @@ async def ask_ai(user_id: int, prompt: str) -> str:
         logger.error(f"AI error: {e}")
         return f"❌ AI error: {e}"
 
-# --- Новые пары (<5 минут) ---
+# --- Свежие пары Solana ---
 async def fetch_new_pairs():
-    url = "https://api.dexscreener.com/latest/dex/search?q=SOL"
+    """Свежие пары Solana из DexScreener token-profiles."""
     try:
         async with aiohttp.ClientSession() as session:
-            async with session.get(url, timeout=10) as r:
-                data = await r.json()
-        pairs = data.get("pairs", [])
+            async with session.get("https://api.dexscreener.com/token-profiles/latest/v1", timeout=10) as r:
+                profiles = await r.json()
+        logger.info(f"Profiles count: {len(profiles) if isinstance(profiles, list) else 'not list'}")
+        if not isinstance(profiles, list) or not profiles:
+            return []
         now_ms = time.time() * 1000
         fresh = []
-        for p in pairs:
-            created = p.get("pairCreatedAt")
-            if not created:
-                continue
-            age = (now_ms - created) / 1000
-            if age < 300:
-                fresh.append({
-                    "address": p.get("pairAddress"),
-                    "symbol": (p.get("baseToken") or {}).get("symbol", "?"),
-                    "liquidity": (p.get("liquidity") or {}).get("usd", 0) or 0,
-                    "price": p.get("priceUsd") or "0",
-                    "age_sec": int(age),
-                })
-        return sorted(fresh, key=lambda x: x["age_sec"])
+        async with aiohttp.ClientSession() as session:
+            for prof in profiles[:30]:
+                if prof.get("chainId") not in ("solana", None):
+                    continue
+                addr = prof.get("tokenAddress")
+                if not addr:
+                    continue
+                async with session.get(f"https://api.dexscreener.com/latest/dex/tokens/{addr}", timeout=10) as r2:
+                    tdata = await r2.json()
+                pairs = tdata.get("pairs") or []
+                for p in pairs:
+                    created = p.get("pairCreatedAt")
+                    if not created:
+                        continue
+                    age = (now_ms - created) / 1000
+                    fresh.append({
+                        "address": p.get("pairAddress"),
+                        "symbol": (p.get("baseToken") or {}).get("symbol", "?"),
+                        "liquidity": (p.get("liquidity") or {}).get("usd", 0) or 0,
+                        "price": p.get("priceUsd") or "0",
+                        "age_sec": int(age),
+                    })
+                    break
+        logger.info(f"Fresh pairs found: {len(fresh)}")
+        return sorted(fresh, key=lambda x: x["age_sec"])[:10]
     except Exception as e:
         logger.error(f"new pairs error: {e}")
         return []
 
-# --- Smart Money (эвристика по объёму) ---
+# --- Smart Money ---
 async def fetch_smart_money():
-    url = "https://api.dexscreener.com/latest/dex/search?q=SOL"
+    """Smart Money — топ по объёму 1ч из token-profiles."""
     try:
         async with aiohttp.ClientSession() as session:
-            async with session.get(url, timeout=10) as r:
-                data = await r.json()
-        pairs = data.get("pairs", [])
+            async with session.get("https://api.dexscreener.com/token-profiles/latest/v1", timeout=10) as r:
+                profiles = await r.json()
+        if not isinstance(profiles, list) or not profiles:
+            return []
         out = []
-        for p in pairs:
-            vol = p.get("volume") or {}
-            h1 = vol.get("h1", 0) or 0
-            h24 = vol.get("h24", 0) or 0
-            liq = (p.get("liquidity") or {}).get("usd", 0) or 0
-            ch = (p.get("priceChange") or {}).get("h1", 0) or 0
-            if liq > 30_000 and h24 > 0 and h1 / h24 > 0.3 and ch > 5:
-                out.append({
-                    "symbol": (p.get("baseToken") or {}).get("symbol", "?"),
-                    "price": p.get("priceUsd") or "0",
-                    "change_h1": ch,
-                    "vol_h1": h1,
-                    "address": p.get("pairAddress"),
-                })
+        async with aiohttp.ClientSession() as session:
+            for prof in profiles[:30]:
+                if prof.get("chainId") not in ("solana", None):
+                    continue
+                addr = prof.get("tokenAddress")
+                if not addr:
+                    continue
+                async with session.get(f"https://api.dexscreener.com/latest/dex/tokens/{addr}", timeout=10) as r2:
+                    tdata = await r2.json()
+                pairs = tdata.get("pairs") or []
+                best = None
+                for p in pairs:
+                    vol = p.get("volume") or {}
+                    h1 = vol.get("h1", 0) or 0
+                    ch = (p.get("priceChange") or {}).get("h1", 0) or 0
+                    liq = (p.get("liquidity") or {}).get("usd", 0) or 0
+                    if h1 > 0 and liq > 5_000:
+                        item = {
+                            "symbol": (p.get("baseToken") or {}).get("symbol", "?"),
+                            "price": p.get("priceUsd") or "0",
+                            "change_h1": ch,
+                            "vol_h1": h1,
+                            "address": p.get("pairAddress"),
+                        }
+                        if not best or item["vol_h1"] > best["vol_h1"]:
+                            best = item
+                if best:
+                    out.append(best)
         return sorted(out, key=lambda x: x["vol_h1"], reverse=True)[:10]
     except Exception as e:
         logger.error(f"smart money error: {e}")
@@ -114,7 +142,7 @@ async def fetch_smart_money():
 @dp.message(CommandStart())
 async def start(message: Message):
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🆕 Новые пары (<5 мин)", callback_data="new_pairs")],
+        [InlineKeyboardButton(text="🆕 Свежие пары", callback_data="new_pairs")],
         [InlineKeyboardButton(text="🐋 Smart Money", callback_data="smart_money")],
         [InlineKeyboardButton(text="🤖 Спросить AI", callback_data="ai_help")]
     ])
@@ -134,12 +162,14 @@ async def ai_help(callback: CallbackQuery):
 async def new_pairs_menu(callback: CallbackQuery):
     pairs = await fetch_new_pairs()
     if not pairs:
-        text = "🆕 <b>Новые пары</b>\n\nПока нет пар моложе 5 минут."
+        text = "🆕 <b>Свежие пары</b>\n\nПока нет новых пар."
     else:
-        text = "🆕 <b>Новые пары (до 5 минут)</b>\n━━━━━━━━━━━━━\n\n"
-        for p in pairs[:10]:
+        text = "🆕 <b>Самые свежие пары</b>\n━━━━━━━━━━━━━\n\n"
+        for p in pairs:
+            age_min = p['age_sec'] // 60
+            age_str = f"{age_min} мин" if age_min < 60 else f"{age_min // 60} ч"
             text += (
-                f"🪙 <b>{p['symbol']}</b> · <i>{p['age_sec']} сек</i>\n"
+                f"🪙 <b>{p['symbol']}</b> · <i>{age_str}</i>\n"
                 f"💵 <code>${p['price']}</code>\n"
                 f"💧 Ликв: <code>${p['liquidity']:,.0f}</code>\n"
                 f"🔗 <a href='https://dexscreener.com/solana/{p['address']}'>DexScreener</a>\n\n"
@@ -156,7 +186,7 @@ async def smart_money_menu(callback: CallbackQuery):
     if not items:
         text = "🐋 <b>Smart Money</b>\n\nПока нет активных токенов."
     else:
-        text = "🐋 <b>Smart Money</b>\n━━━━━━━━━━━━━\n\n"
+        text = "🐋 <b>Smart Money (по объёму 1ч)</b>\n━━━━━━━━━━━━━\n\n"
         for it in items:
             text += (
                 f"🚀 <b>{it['symbol']}</b> · <b>{it['change_h1']:+.1f}%</b>\n"
