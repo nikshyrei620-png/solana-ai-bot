@@ -45,23 +45,22 @@ TEXTS = {
         "btn_top_vol": "📊 Топ объём 1ч",
         "btn_top_gain": "🚀 Топ рост 1ч",
         "btn_top_loss": "🩸 Топ падение 1ч",
-        "btn_filter": "⏱ Фильтр по возрасту",
         "btn_alert": "🔔 Следить за новыми",
         "btn_lang": "🌐 Язык",
         "btn_back": "⬅️ Назад",
         "btn_refresh": "🔄 Обновить",
         "ai_help": "✍️ Напиши свой вопрос про крипту или мемкоин.",
         "ai_thinking": "⏳ Думаю...",
-        "new_title": "🆕 <b>Самые свежие пары</b>",
-        "new_empty": "🆕 <b>Свежие пары</b>\n\nПока нет пар с ликвидностью > $1000.",
+        "filter_title": "⏱ <b>Фильтр по возрасту</b>\n\nВыбери максимальный возраст пары:",
         "age_5": "⏱ <5 мин", "age_15": "⏱ <15 мин",
         "age_60": "⏱ <1 час", "age_1440": "⏱ <24 часа",
+        "new_title": "🆕 <b>Свежие пары</b>",
+        "new_empty": "🆕 <b>Свежие пары</b>\n\nЗа выбранный возраст пар не найдено.\nПопробуй увеличить возраст или нажми «⏱ Фильтр по возрасту».",
         "smart_title": "🐋 <b>Smart Money (по объёму 1ч)</b>",
         "smart_empty": "🐋 <b>Smart Money</b>\n\nПока нет активных токенов (ликв > $10k и рост > 0).",
         "top_vol_title": "📊 <b>Топ по объёму 1ч</b>",
         "top_gain_title": "🚀 <b>Топ по росту 1ч</b>",
         "top_loss_title": "🩸 <b>Топ по падению 1ч</b>",
-        "filter_title": "⏱ <b>Фильтр по возрасту</b>\n\nВыбери максимальный возраст пары:",
         "alert_title": "🔔 <b>Следить за новыми парами</b>",
         "alert_intro": "🔔 <b>Следить за новыми парами</b>\n\n"
                        "Я буду присылать новые пары каждые 5 минут.\n\n"
@@ -91,6 +90,7 @@ TEXTS = {
         "choose_lang": "🌐 <b>Выбери язык:</b>",
         "invalid_num": "❌ Введи число.",
         "menu_hint": "💡 Нажми «🔔 Следить за новыми» — бот будет присылать новые пары каждые 5 минут.",
+        "filter_applied": "⏱ Возраст: {age}",
     },
     "en": {
         "start_title": "🤖 <b>Solana Crypto Scout</b>",
@@ -101,23 +101,22 @@ TEXTS = {
         "btn_top_vol": "📊 Top Vol 1h",
         "btn_top_gain": "🚀 Top Gain 1h",
         "btn_top_loss": "🩸 Top Loss 1h",
-        "btn_filter": "⏱ Age Filter",
         "btn_alert": "🔔 Watch New",
         "btn_lang": "🌐 Language",
         "btn_back": "⬅️ Back",
         "btn_refresh": "🔄 Refresh",
         "ai_help": "✍️ Ask a question about crypto or memecoins.",
         "ai_thinking": "⏳ Thinking...",
-        "new_title": "🆕 <b>Freshest pairs</b>",
-        "new_empty": "🆕 <b>New pairs</b>\n\nNo pairs with liquidity > $1000 yet.",
+        "filter_title": "⏱ <b>Age filter</b>\n\nChoose max pair age:",
         "age_5": "⏱ <5 min", "age_15": "⏱ <15 min",
         "age_60": "⏱ <1 hour", "age_1440": "⏱ <24 hours",
+        "new_title": "🆕 <b>Fresh pairs</b>",
+        "new_empty": "🆕 <b>Fresh pairs</b>\n\nNo pairs found for this age.\nTry a larger age or press «⏱ Age filter».",
         "smart_title": "🐋 <b>Smart Money (by 1h volume)</b>",
         "smart_empty": "🐋 <b>Smart Money</b>\n\nNo active tokens (liq > $10k and gain > 0).",
         "top_vol_title": "📊 <b>Top by volume 1h</b>",
         "top_gain_title": "🚀 <b>Top gainers 1h</b>",
         "top_loss_title": "🩸 <b>Top losers 1h</b>",
-        "filter_title": "⏱ <b>Age filter</b>\n\nChoose max pair age:",
         "alert_title": "🔔 <b>Watch new pairs</b>",
         "alert_intro": "🔔 <b>Watch new pairs</b>\n\n"
                        "I'll send new pairs every 5 minutes.\n\n"
@@ -147,6 +146,7 @@ TEXTS = {
         "choose_lang": "🌐 <b>Choose language:</b>",
         "invalid_num": "❌ Enter a number.",
         "menu_hint": "💡 Press «🔔 Watch New» — the bot will send new pairs every 5 minutes.",
+        "filter_applied": "⏱ Age: {age}",
     },
     "es": {
         "start_title": "🤖 <b>Solana Crypto Scout</b>",
@@ -157,23 +157,22 @@ TEXTS = {
         "btn_top_vol": "📊 Top Vol 1h",
         "btn_top_gain": "🚀 Top Subida 1h",
         "btn_top_loss": "🩸 Top Bajada 1h",
-        "btn_filter": "⏱ Filtro edad",
         "btn_alert": "🔔 Vigilar nuevos",
         "btn_lang": "🌐 Idioma",
         "btn_back": "⬅️ Atrás",
         "btn_refresh": "🔄 Actualizar",
         "ai_help": "✍️ Pregunta sobre cripto o memecoins.",
         "ai_thinking": "⏳ Pensando...",
-        "new_title": "🆕 <b>Pares más nuevos</b>",
-        "new_empty": "🆕 <b>Nuevos pares</b>\n\nAún no hay pares con liquidez > $1000.",
+        "filter_title": "⏱ <b>Filtro de edad</b>\n\nElige edad máxima:",
         "age_5": "⏱ <5 min", "age_15": "⏱ <15 min",
         "age_60": "⏱ <1 hora", "age_1440": "⏱ <24 horas",
+        "new_title": "🆕 <b>Pares nuevos</b>",
+        "new_empty": "🆕 <b>Pares nuevos</b>\n\nNo se encontraron pares para esta edad.\nPrueba una edad mayor o pulsa «⏱ Filtro de edad».",
         "smart_title": "🐋 <b>Smart Money (volumen 1h)</b>",
         "smart_empty": "🐋 <b>Smart Money</b>\n\nSin tokens activos (liq > $10k y subida > 0).",
         "top_vol_title": "📊 <b>Top por volumen 1h</b>",
         "top_gain_title": "🚀 <b>Top subidas 1h</b>",
         "top_loss_title": "🩸 <b>Top bajadas 1h</b>",
-        "filter_title": "⏱ <b>Filtro de edad</b>\n\nElige edad máxima:",
         "alert_title": "🔔 <b>Vigilar nuevos pares</b>",
         "alert_intro": "🔔 <b>Vigilar nuevos pares</b>\n\n"
                        "Te enviaré nuevos pares cada 5 minutos.\n\n"
@@ -203,6 +202,7 @@ TEXTS = {
         "choose_lang": "🌐 <b>Elige idioma:</b>",
         "invalid_num": "❌ Ingresa un número.",
         "menu_hint": "💡 Pulsa «🔔 Vigilar nuevos» — el bot enviará nuevos pares cada 5 minutos.",
+        "filter_applied": "⏱ Edad: {age}",
     }
 }
 for _lc in ("ru", "es"):
@@ -214,7 +214,7 @@ async def init_db():
         await db.execute("""CREATE TABLE IF NOT EXISTS users (
             user_id INTEGER PRIMARY KEY,
             lang TEXT DEFAULT 'ru',
-            age_filter_sec INTEGER DEFAULT 86400,
+            age_filter_sec INTEGER DEFAULT 300,
             alert_liq REAL DEFAULT 0,
             alert_active INTEGER DEFAULT 0
         )""")
@@ -222,6 +222,12 @@ async def init_db():
             pair_address TEXT PRIMARY KEY,
             seen_at TEXT
         )""")
+        # миграция для старых БД
+        for m in [
+            "ALTER TABLE users ADD COLUMN age_filter_sec INTEGER DEFAULT 300",
+        ]:
+            try: await db.execute(m)
+            except: pass
         await db.commit()
 
 async def get_user(user_id: int) -> dict:
@@ -231,8 +237,8 @@ async def get_user(user_id: int) -> dict:
         if not row:
             await db.execute("INSERT INTO users (user_id) VALUES (?)", (user_id,))
             await db.commit()
-            return {"lang": "ru", "age_filter_sec": 86400, "alert_liq": 0, "alert_active": 0}
-        return {"lang": row[0], "age_filter_sec": row[1], "alert_liq": row[2], "alert_active": row[3]}
+            return {"lang": "ru", "age_filter_sec": 300, "alert_liq": 0, "alert_active": 0}
+        return {"lang": row[0], "age_filter_sec": row[1] or 300, "alert_liq": row[2] or 0, "alert_active": row[3] or 0}
 
 async def set_user_field(user_id: int, field: str, value):
     async with aiosqlite.connect(DB_PATH) as db:
@@ -252,47 +258,84 @@ def risk_level(liq: float, vol1h: float, age_sec: int, change1h: float) -> str:
     if score >= 2: return "risk_med"
     return "risk_low"
 
-async def fetch_pairs_from_profiles():
-    try:
-        async with aiohttp.ClientSession() as session:
+def age_label(sec: int, lang: str) -> str:
+    if sec <= 300: return TEXTS[lang]["age_5"]
+    if sec <= 900: return TEXTS[lang]["age_15"]
+    if sec <= 3600: return TEXTS[lang]["age_60"]
+    return TEXTS[lang]["age_1440"]
+
+def format_age(age_sec: int, lang: str) -> str:
+    m = age_sec // 60
+    if lang == "ru":
+        if m < 60: return f"{m} мин"
+        if m < 1440: return f"{m // 60} ч"
+        return f"{m // 1440} д"
+    else:
+        if m < 60: return f"{m} min"
+        if m < 1440: return f"{m // 60} h"
+        return f"{m // 1440} d"
+
+def parse_pair(p, now_ms: float):
+    if p.get("chainId") != "solana":
+        return None
+    created = p.get("pairCreatedAt")
+    age = ((now_ms - created) / 1000) if created else None
+    if age is None:
+        return None
+    vol = p.get("volume") or {}
+    liq = (p.get("liquidity") or {}).get("usd", 0) or 0
+    ch = (p.get("priceChange") or {}).get("h1", 0) or 0
+    return {
+        "address": p.get("pairAddress"),
+        "symbol": (p.get("baseToken") or {}).get("symbol", "?"),
+        "price": p.get("priceUsd") or "0",
+        "liquidity": liq,
+        "vol_h1": vol.get("h1", 0) or 0,
+        "vol_h24": vol.get("h24", 0) or 0,
+        "change_h1": ch,
+        "age_sec": int(age),
+    }
+
+async def fetch_all_pairs():
+    """Комбинированный источник: search?q=solana + token-profiles."""
+    now_ms = time.time() * 1000
+    result = []
+    seen = set()
+    async with aiohttp.ClientSession() as session:
+        # 1) search
+        try:
+            async with session.get("https://api.dexscreener.com/latest/dex/search?q=solana", timeout=15) as r:
+                data = await r.json()
+            for p in (data.get("pairs") or []):
+                item = parse_pair(p, now_ms)
+                if item and item["address"] and item["address"] not in seen:
+                    seen.add(item["address"]); result.append(item)
+        except Exception as e:
+            logger.error(f"search error: {e}")
+        # 2) token-profiles
+        try:
             async with session.get("https://api.dexscreener.com/token-profiles/latest/v1", timeout=10) as r:
                 profiles = await r.json()
-        if not isinstance(profiles, list) or not profiles:
-            return []
-        out = []
-        now_ms = time.time() * 1000
-        async with aiohttp.ClientSession() as session:
-            for prof in profiles[:30]:
-                if prof.get("chainId") not in ("solana", None):
-                    continue
-                addr = prof.get("tokenAddress")
-                if not addr: continue
-                try:
-                    async with session.get(f"https://api.dexscreener.com/latest/dex/tokens/{addr}", timeout=10) as r2:
-                        tdata = await r2.json()
-                except:
-                    continue
-                for p in (tdata.get("pairs") or []):
-                    created = p.get("pairCreatedAt")
-                    age = ((now_ms - created) / 1000) if created else 0
-                    vol = p.get("volume") or {}
-                    liq = (p.get("liquidity") or {}).get("usd", 0) or 0
-                    ch = (p.get("priceChange") or {}).get("h1", 0) or 0
-                    out.append({
-                        "address": p.get("pairAddress"),
-                        "symbol": (p.get("baseToken") or {}).get("symbol", "?"),
-                        "price": p.get("priceUsd") or "0",
-                        "liquidity": liq,
-                        "vol_h1": vol.get("h1", 0) or 0,
-                        "vol_h24": vol.get("h24", 0) or 0,
-                        "change_h1": ch,
-                        "age_sec": int(age),
-                    })
-                    break
-        return out
-    except Exception as e:
-        logger.error(f"fetch profiles error: {e}")
-        return []
+            if isinstance(profiles, list):
+                for prof in profiles[:30]:
+                    if prof.get("chainId") not in ("solana", None):
+                        continue
+                    addr = prof.get("tokenAddress")
+                    if not addr:
+                        continue
+                    try:
+                        async with session.get(f"https://api.dexscreener.com/latest/dex/tokens/{addr}", timeout=10) as r2:
+                            tdata = await r2.json()
+                    except:
+                        continue
+                    for p in (tdata.get("pairs") or []):
+                        item = parse_pair(p, now_ms)
+                        if item and item["address"] and item["address"] not in seen:
+                            seen.add(item["address"]); result.append(item)
+                            break
+        except Exception as e:
+            logger.error(f"profiles error: {e}")
+    return result
 
 async def ask_ai(user_id: int, prompt: str, lang: str) -> str:
     if not GROQ_KEY:
@@ -338,10 +381,9 @@ async def build_main_kb(lang: str):
         [InlineKeyboardButton(text=t["btn_top_vol"], callback_data="top_vol"),
          InlineKeyboardButton(text=t["btn_top_gain"], callback_data="top_gain")],
         [InlineKeyboardButton(text=t["btn_top_loss"], callback_data="top_loss"),
-         InlineKeyboardButton(text=t["btn_filter"], callback_data="filter_age")],
-        [InlineKeyboardButton(text=t["btn_alert"], callback_data="alert_new"),
-         InlineKeyboardButton(text=t["btn_lang"], callback_data="change_lang")],
-        [InlineKeyboardButton(text=t["btn_ai"], callback_data="ai_help")]
+         InlineKeyboardButton(text=t["btn_alert"], callback_data="alert_new")],
+        [InlineKeyboardButton(text=t["btn_lang"], callback_data="change_lang"),
+         InlineKeyboardButton(text=t["btn_ai"], callback_data="ai_help")]
     ])
 
 @dp.message(CommandStart())
@@ -393,41 +435,10 @@ async def setlang(callback: CallbackQuery):
     await send_menu(callback, f"{t['start_title']}\n\n{t['start_sub']}\n\n{t['menu_hint']}", await build_main_kb(lang), IMG_MAIN)
 
 # --- New pairs ---
-async def show_new_pairs(callback: CallbackQuery, user: dict, max_age: int):
-    pairs_all = await fetch_pairs_from_profiles()
-    pairs = [p for p in pairs_all if p["age_sec"] < max_age and p["liquidity"] > 1000]
-    pairs.sort(key=lambda x: x["age_sec"])
-    lang = user["lang"]; t = TEXTS[lang]
-    if not pairs:
-        text = t["new_empty"]
-    else:
-        text = t["new_title"] + "\n━━━━━━━━━━━━━\n\n"
-        for p in pairs[:10]:
-            age_min = p["age_sec"] // 60
-            age_str = f"{age_min} мин" if lang == "ru" and age_min < 60 else (f"{age_min // 60} ч" if lang == "ru" else (f"{age_min} min" if age_min < 60 else f"{age_min // 60} h"))
-            risk = t[risk_level(p["liquidity"], p["vol_h1"], p["age_sec"], p["change_h1"])]
-            text += (
-                f"🪙 <b>{p['symbol']}</b> · <i>{age_str}</i>\n"
-                f"💵 <code>${p['price']}</code>\n"
-                f"{t['risk_line'].format(risk=risk, liq=p['liquidity'], vol=p['vol_h1'])}\n"
-                f"🔗 <a href='https://dexscreener.com/solana/{p['address']}'>DexScreener</a>\n\n"
-            )
-    kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text=t["btn_refresh"], callback_data="new_pairs")],
-        [InlineKeyboardButton(text=t["btn_filter"], callback_data="filter_age")],
-        [InlineKeyboardButton(text=t["btn_back"], callback_data="main_menu")]
-    ])
-    await send_menu(callback, text, kb, IMG_NEW)
-    await callback.answer()
-
 @dp.callback_query(F.data == "new_pairs")
 async def new_pairs_handler(callback: CallbackQuery, state: FSMContext):
+    """Показывает экран фильтра по возрасту."""
     await state.clear()
-    user = await get_user(callback.from_user.id)
-    await show_new_pairs(callback, user, user["age_filter_sec"])
-
-@dp.callback_query(F.data == "filter_age")
-async def filter_age_menu(callback: CallbackQuery, state: FSMContext):
     user = await get_user(callback.from_user.id)
     t = TEXTS[user["lang"]]
     kb = InlineKeyboardMarkup(inline_keyboard=[
@@ -441,12 +452,46 @@ async def filter_age_menu(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
 
 @dp.callback_query(F.data.startswith("age_"))
-async def set_age_filter(callback: CallbackQuery):
+async def set_age_filter(callback: CallbackQuery, state: FSMContext):
     sec = int(callback.data.split("_")[1])
     await set_user_field(callback.from_user.id, "age_filter_sec", sec)
     user = await get_user(callback.from_user.id)
-    await callback.answer("✅", show_alert=False)
-    await show_new_pairs(callback, user, sec)
+    await show_new_pairs(callback, user)
+    await callback.answer("✅")
+
+@dp.callback_query(F.data == "new_pairs_refresh")
+async def new_pairs_refresh(callback: CallbackQuery):
+    user = await get_user(callback.from_user.id)
+    await show_new_pairs(callback, user)
+    await callback.answer()
+
+async def show_new_pairs(callback: CallbackQuery, user: dict):
+    max_age = user["age_filter_sec"]
+    lang = user["lang"]; t = TEXTS[lang]
+    all_pairs = await fetch_all_pairs()
+    pairs = [p for p in all_pairs if p["age_sec"] < max_age]
+    pairs.sort(key=lambda x: x["age_sec"])
+    age_str = format_age(max_age, lang)
+    header = f"{t['new_title']}\n<i>{t['filter_applied'].format(age=age_str)}</i>\n━━━━━━━━━━━━━\n\n"
+    if not pairs:
+        text = header + t["new_empty"]
+    else:
+        text = header
+        for p in pairs[:10]:
+            a = format_age(p["age_sec"], lang)
+            risk = t[risk_level(p["liquidity"], p["vol_h1"], p["age_sec"], p["change_h1"])]
+            text += (
+                f"🪙 <b>{p['symbol']}</b> · <i>{a}</i>\n"
+                f"💵 <code>${p['price']}</code>\n"
+                f"{t['risk_line'].format(risk=risk, liq=p['liquidity'], vol=p['vol_h1'])}\n"
+                f"🔗 <a href='https://dexscreener.com/solana/{p['address']}'>DexScreener</a>\n\n"
+            )
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=t["btn_refresh"], callback_data="new_pairs_refresh")],
+        [InlineKeyboardButton(text=t["filter_title"].split("\n")[0].replace("<b>", "").replace("</b>", ""), callback_data="new_pairs")],
+        [InlineKeyboardButton(text=t["btn_back"], callback_data="main_menu")]
+    ])
+    await send_menu(callback, text, kb, IMG_NEW)
 
 # --- Smart Money ---
 @dp.callback_query(F.data == "smart_money")
@@ -454,7 +499,7 @@ async def smart_money_handler(callback: CallbackQuery, state: FSMContext):
     await state.clear()
     user = await get_user(callback.from_user.id)
     lang = user["lang"]; t = TEXTS[lang]
-    pairs = await fetch_pairs_from_profiles()
+    pairs = await fetch_all_pairs()
     filtered = [p for p in pairs if p["vol_h1"] > 0 and p["liquidity"] > 10_000 and p["change_h1"] > 0]
     filtered.sort(key=lambda x: x["vol_h1"], reverse=True)
     filtered = filtered[:10]
@@ -482,7 +527,7 @@ async def smart_money_handler(callback: CallbackQuery, state: FSMContext):
 async def show_top(callback: CallbackQuery, title_key: str, sort_key: str, reverse: bool, img: str):
     user = await get_user(callback.from_user.id)
     lang = user["lang"]; t = TEXTS[lang]
-    pairs = await fetch_pairs_from_profiles()
+    pairs = await fetch_all_pairs()
     filtered = [p for p in pairs if p["liquidity"] > 5_000]
     filtered.sort(key=lambda x: x[sort_key], reverse=reverse)
     filtered = filtered[:10]
@@ -585,7 +630,7 @@ async def alert_delete(callback: CallbackQuery):
 # --- Auto notify ---
 async def auto_notify_new():
     try:
-        pairs = await fetch_pairs_from_profiles()
+        pairs = await fetch_all_pairs()
         async with aiosqlite.connect(DB_PATH) as db:
             async with db.execute("SELECT user_id, lang, alert_liq FROM users WHERE alert_active = 1") as cur:
                 users = await cur.fetchall()
@@ -604,10 +649,10 @@ async def auto_notify_new():
             t = TEXTS[lang]
             text = f"{t['new_title']}\n━━━━━━━━━━━━━\n\n"
             for p in new_for_user[:5]:
-                age_min = p["age_sec"] // 60
+                a = format_age(p["age_sec"], lang)
                 risk = t[risk_level(p["liquidity"], p["vol_h1"], p["age_sec"], p["change_h1"])]
                 text += (
-                    f"🪙 <b>{p['symbol']}</b> · {age_min} мин\n"
+                    f"🪙 <b>{p['symbol']}</b> · {a}\n"
                     f"💵 <code>${p['price']}</code>\n"
                     f"{t['risk_line'].format(risk=risk, liq=p['liquidity'], vol=p['vol_h1'])}\n"
                     f"🔗 <a href='https://dexscreener.com/solana/{p['address']}'>DexScreener</a>\n\n"
