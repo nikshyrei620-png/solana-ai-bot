@@ -1,4 +1,4 @@
-# Solana Crypto Scout — Premium Edition + /stats
+# Solana Crypto Scout — Premium Edition + /stats + English welcome
 import asyncio
 import os
 import time
@@ -737,13 +737,6 @@ def format_age(age_sec: int, lang: str) -> str:
     return t["age_d"].format(d=m // 1440)
 
 
-def format_price(price: float) -> str:
-    if price >= 1.0: return f"{price:.2f}"
-    elif price >= 0.01: return f"{price:.4f}"
-    elif price >= 0.0001: return f"{price:.6f}"
-    else: return f"{price:.8f}"
-
-
 def parse_pair(p, now_ms: float):
     if p.get("chainId") != "solana":
         return None
@@ -756,11 +749,12 @@ def parse_pair(p, now_ms: float):
     vol = p.get("volume") or {}
     liq = (p.get("liquidity") or {}).get("usd", 0) or 0
     ch = (p.get("priceChange") or {}).get("h1", 0) or 0
+    base = p.get("baseToken") or {}
     return {
         "address": p.get("pairAddress"),
-        "mint": (p.get("baseToken") or {}).get("address"),
-        "symbol": (p.get("baseToken") or {}).get("symbol", "?"),
-        "name": (p.get("baseToken") or {}).get("name", "?"),
+        "mint": base.get("address"),
+        "symbol": base.get("symbol", "?"),
+        "name": base.get("name", "?"),
         "price": p.get("priceUsd") or "0",
         "liquidity": liq,
         "vol_h1": vol.get("h1", 0) or 0,
@@ -837,9 +831,10 @@ async def fetch_token_dex(mint: str) -> dict:
             return {}
         pairs.sort(key=lambda p: ((p.get("liquidity") or {}).get("usd") or 0), reverse=True)
         p = pairs[0]
+        base = p.get("baseToken") or {}
         return {
-            "symbol": (p.get("baseToken") or {}).get("symbol", "?"),
-            "name": (p.get("baseToken") or {}).get("name", "?"),
+            "symbol": base.get("symbol", "?"),
+            "name": base.get("name", "?"),
             "price": p.get("priceUsd") or "0",
             "liquidity": (p.get("liquidity") or {}).get("usd", 0) or 0,
             "vol_h1": (p.get("volume") or {}).get("h1", 0) or 0,
@@ -866,7 +861,8 @@ async def fetch_rugcheck(mint: str) -> dict:
 
 def summarize_scan(mint: str, dex: dict, rug: dict, lang: str) -> str:
     t = TEXTS[lang]
-    symbol = html.escape(dex.get("symbol") or rug.get("tokenMeta", {}).get("symbol") or "?")
+    token_meta = rug.get("tokenMeta") or {}
+    symbol = html.escape(dex.get("symbol") or token_meta.get("symbol") or "?")
     liq = float(dex.get("liquidity") or 0)
     vol = float(dex.get("vol_h1") or 0)
 
@@ -1101,14 +1097,14 @@ async def send_main_menu(callback: CallbackQuery, lang: str, is_premium: bool):
 
 
 # ============================================================
-# START / STATS
+# START (always English welcome) + STATS
 # ============================================================
 @dp.message(CommandStart())
-async def start(message: Message):
+async def start(message: Message, state: FSMContext):
+    await state.clear()
     name = html.escape(message.from_user.first_name or "friend")
-    user = await get_user(message.from_user.id)
-    lang = user["lang"] if user["lang"] in TEXTS else "en"
-    t = TEXTS[lang]
+    # Welcome always in English
+    t = TEXTS["en"]
 
     caption = (
         f"{t['welcome_title']}\n"
@@ -1126,15 +1122,17 @@ async def start(message: Message):
         await message.answer(caption, reply_markup=build_lang_kb(), parse_mode="HTML")
 
 
-def _fmt_sec_age(sec: float) -> str:
+def _fmt_sec_age(sec: float, lang: str = "en") -> str:
     sec = int(sec)
-    if sec < 60:
-        return f"{sec} сек"
-    if sec < 3600:
-        return f"{sec // 60} мин"
-    if sec < 86400:
-        return f"{sec // 3600} ч"
-    return f"{sec // 86400} д"
+    if lang == "ru":
+        if sec < 60: return f"{sec} сек"
+        if sec < 3600: return f"{sec // 60} мин"
+        if sec < 86400: return f"{sec // 3600} ч"
+        return f"{sec // 86400} д"
+    if sec < 60: return f"{sec}s"
+    if sec < 3600: return f"{sec // 60}m"
+    if sec < 86400: return f"{sec // 3600}h"
+    return f"{sec // 86400}d"
 
 
 def _human_size(n: int) -> str:
@@ -1223,19 +1221,14 @@ async def cmd_stats(message: Message, state: FSMContext):
     lang = user["lang"] if user["lang"] in TEXTS else "en"
     t = TEXTS[lang]
 
-    if ADMIN_IDS and message.from_user.id not in ADMIN_IDS:
-        await message.answer(t["stats_no_access"])
-        return
-    if not ADMIN_IDS:
+    # admins only
+    if not ADMIN_IDS or message.from_user.id not in ADMIN_IDS:
         await message.answer(t["stats_no_access"])
         return
 
     s = await collect_stats()
 
-    if s["cache_age"] >= 0:
-        cache_age_str = _fmt_sec_age(s["cache_age"])
-    else:
-        cache_age_str = "—"
+    cache_age_str = _fmt_sec_age(s["cache_age"], lang) if s["cache_age"] >= 0 else "—"
 
     text = (
         f"{t['stats_title']}\n"
@@ -1935,6 +1928,8 @@ async def set_commands():
 async def main():
     await init_db()
     await set_commands()
+    logger.info(f"ADMIN_IDS = {ADMIN_IDS}")
+    logger.info(f"GROQ_KEY set = {bool(GROQ_KEY)}")
     scheduler.add_job(auto_notify_new, "interval", minutes=1)
     scheduler.start()
     logger.info("Solana Crypto Scout (Premium + /stats) started")
