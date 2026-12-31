@@ -1,16 +1,14 @@
-# Solana Crypto Scout — Premium Edition
-# Сохранён весь функционал tg1 + Start с выбором языка (как на фото) + Premium
+# Solana Crypto Scout — Premium Edition + /stats
 import asyncio
 import os
 import time
 import re
 import html
-import json
 import aiohttp
 import aiosqlite
 from datetime import datetime, timezone, timedelta
 from aiogram import Bot, Dispatcher, F
-from aiogram.filters import CommandStart, StateFilter
+from aiogram.filters import CommandStart, Command, StateFilter
 from aiogram.types import (
     Message, InlineKeyboardMarkup, InlineKeyboardButton,
     CallbackQuery, LabeledPrice, PreCheckoutQuery, BotCommand
@@ -43,18 +41,15 @@ bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
 scheduler = AsyncIOScheduler()
 
-# ---- AI ----
 GROQ_MODELS = ["openai/gpt-oss-120b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant"]
 _AI_RATE = {}
 AI_RATE_FREE = 10
 AI_RATE_PREMIUM = 100
 AI_RATE_WINDOW = 60
 
-# ---- Pairs cache ----
 _PAIRS_CACHE = {"ts": 0.0, "data": []}
 PAIRS_TTL = 60
 
-# ---- Scan cache ----
 _SCAN_CACHE = {}
 SCAN_TTL = 300
 
@@ -75,9 +70,6 @@ class ScanState(StatesGroup):
     waiting_mint = State()
 
 
-# ============================================================
-# TEXTS
-# ============================================================
 TEXTS = {
     "ru": {
         "welcome_title": "🚀 <b>Solana Crypto Scout</b>",
@@ -202,6 +194,20 @@ TEXTS = {
         "scan_verdict_unknown": "⚪️ Недостаточно данных",
         "scan_no_risks": "нет явных",
         "btn_scan_again": "🔬 Ещё раз",
+        "stats_title": "📊 <b>Статистика Solana Crypto Scout</b>",
+        "stats_users": "👥 Пользователей: <code>{n}</code>",
+        "stats_premium": "⭐ Premium активных: <code>{n}</code>",
+        "stats_trial": "🎁 Триал использовали: <code>{n}</code>",
+        "stats_new24": "🆕 Новых за 24ч: <code>{n}</code>",
+        "stats_alerts": "🔔 Активных алертов: <code>{n}</code>",
+        "stats_users_with_alerts": "👤 Пользователей с алертами: <code>{n}</code>",
+        "stats_seen_pairs": "👁 Просмотрено пар (всего): <code>{n}</code>",
+        "stats_ai24": "🤖 AI-вопросов за 24ч: <code>{n}</code>",
+        "stats_cache": "📦 Пар в кэше: <code>{n}</code>",
+        "stats_cache_age": "🕐 Кэш обновлён: <code>{age}</code> назад",
+        "stats_db_size": "💾 Размер БД: <code>{size}</code>",
+        "stats_time": "⏰ Время: <code>{now}</code>",
+        "stats_no_access": "❌ Команда только для администраторов.",
         "no_access": "❌ Нет доступа.",
     },
     "en": {
@@ -327,6 +333,20 @@ TEXTS = {
         "scan_verdict_unknown": "⚪️ Not enough data",
         "scan_no_risks": "none obvious",
         "btn_scan_again": "🔬 Scan again",
+        "stats_title": "📊 <b>Solana Crypto Scout Stats</b>",
+        "stats_users": "👥 Users: <code>{n}</code>",
+        "stats_premium": "⭐ Active Premium: <code>{n}</code>",
+        "stats_trial": "🎁 Trial used: <code>{n}</code>",
+        "stats_new24": "🆕 New in 24h: <code>{n}</code>",
+        "stats_alerts": "🔔 Active alerts: <code>{n}</code>",
+        "stats_users_with_alerts": "👤 Users with alerts: <code>{n}</code>",
+        "stats_seen_pairs": "👁 Pairs seen (total): <code>{n}</code>",
+        "stats_ai24": "🤖 AI questions in 24h: <code>{n}</code>",
+        "stats_cache": "📦 Pairs in cache: <code>{n}</code>",
+        "stats_cache_age": "🕐 Cache updated: <code>{age}</code> ago",
+        "stats_db_size": "💾 DB size: <code>{size}</code>",
+        "stats_time": "⏰ Time: <code>{now}</code>",
+        "stats_no_access": "❌ Admins only.",
         "no_access": "❌ No access.",
     },
     "es": {
@@ -452,6 +472,20 @@ TEXTS = {
         "scan_verdict_unknown": "⚪️ Pocos datos",
         "scan_no_risks": "ninguno obvio",
         "btn_scan_again": "🔬 Escanear otra vez",
+        "stats_title": "📊 <b>Estadísticas de Solana Crypto Scout</b>",
+        "stats_users": "👥 Usuarios: <code>{n}</code>",
+        "stats_premium": "⭐ Premium activos: <code>{n}</code>",
+        "stats_trial": "🎁 Prueba usada: <code>{n}</code>",
+        "stats_new24": "🆕 Nuevos en 24h: <code>{n}</code>",
+        "stats_alerts": "🔔 Alertas activas: <code>{n}</code>",
+        "stats_users_with_alerts": "👤 Usuarios con alertas: <code>{n}</code>",
+        "stats_seen_pairs": "👁 Pares vistos (total): <code>{n}</code>",
+        "stats_ai24": "🤖 Preguntas AI en 24h: <code>{n}</code>",
+        "stats_cache": "📦 Pares en caché: <code>{n}</code>",
+        "stats_cache_age": "🕐 Caché actualizado: <code>{age}</code> atrás",
+        "stats_db_size": "💾 Tamaño DB: <code>{size}</code>",
+        "stats_time": "⏰ Hora: <code>{now}</code>",
+        "stats_no_access": "❌ Solo administradores.",
         "no_access": "❌ Sin acceso.",
     },
 }
@@ -475,7 +509,8 @@ async def init_db():
             premium_until TEXT,
             is_trial INTEGER DEFAULT 0,
             trial_used INTEGER DEFAULT 0,
-            last_notify_ts REAL DEFAULT 0
+            last_notify_ts REAL DEFAULT 0,
+            created_at TEXT
         )""")
         await db.execute("""CREATE TABLE IF NOT EXISTS alerts (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -506,6 +541,7 @@ async def init_db():
             "ALTER TABLE users ADD COLUMN is_trial INTEGER DEFAULT 0",
             "ALTER TABLE users ADD COLUMN trial_used INTEGER DEFAULT 0",
             "ALTER TABLE users ADD COLUMN last_notify_ts REAL DEFAULT 0",
+            "ALTER TABLE users ADD COLUMN created_at TEXT",
         ]
         for m in migrations:
             try:
@@ -513,7 +549,6 @@ async def init_db():
             except Exception:
                 pass
 
-        # миграция старых одиночных алертов в таблицу alerts
         async with db.execute(
             "SELECT user_id, alert_liq FROM users WHERE alert_active = 1 AND alert_liq > 0"
         ) as cur:
@@ -531,9 +566,10 @@ async def init_db():
 
         for admin_id in ADMIN_IDS:
             await db.execute(
-                "INSERT INTO users (user_id, lang, is_premium, premium_until) VALUES (?, 'ru', 1, NULL) "
+                "INSERT INTO users (user_id, lang, is_premium, premium_until, created_at) "
+                "VALUES (?, 'ru', 1, NULL, ?) "
                 "ON CONFLICT(user_id) DO UPDATE SET is_premium = 1",
-                (admin_id,)
+                (admin_id, datetime.now(timezone.utc).isoformat())
             )
         await db.commit()
 
@@ -546,7 +582,10 @@ async def get_user(user_id: int) -> dict:
         ) as cur:
             row = await cur.fetchone()
         if not row:
-            await db.execute("INSERT OR IGNORE INTO users (user_id) VALUES (?)", (user_id,))
+            await db.execute(
+                "INSERT OR IGNORE INTO users (user_id, created_at) VALUES (?, ?)",
+                (user_id, datetime.now(timezone.utc).isoformat())
+            )
             await db.commit()
             return {
                 "lang": "ru", "age_filter_sec": 300,
@@ -786,7 +825,7 @@ async def fetch_all_pairs(force: bool = False) -> list:
 
 
 # ============================================================
-# RUGCHECK SCAN
+# RUGCHECK
 # ============================================================
 async def fetch_token_dex(mint: str) -> dict:
     try:
@@ -796,7 +835,6 @@ async def fetch_token_dex(mint: str) -> dict:
         pairs = data.get("pairs") or []
         if not pairs:
             return {}
-        # выбираем пару с максимальной ликвидностью
         pairs.sort(key=lambda p: ((p.get("liquidity") or {}).get("usd") or 0), reverse=True)
         p = pairs[0]
         return {
@@ -860,7 +898,6 @@ def summarize_scan(mint: str, dex: dict, rug: dict, lang: str) -> str:
             names = [str(r.get("name", "?")) for r in risks[:4]]
             risks_txt = ", ".join(names)
 
-        # LP locked
         markets = rug.get("markets") or []
         best_lp = None
         for m in markets:
@@ -876,7 +913,6 @@ def summarize_scan(mint: str, dex: dict, rug: dict, lang: str) -> str:
         if best_lp is not None:
             lp_locked = f"{best_lp:.1f}%"
 
-        # Top-10 holders
         holders = rug.get("topHolders") or []
         if holders:
             s = 0.0
@@ -994,7 +1030,7 @@ async def ask_ai(user_id: int, prompt: str, lang: str, is_premium: bool) -> str:
 
 
 # ============================================================
-# UI HELPERS
+# UI
 # ============================================================
 def _truncate(text: str, limit: int) -> str:
     if len(text) <= limit:
@@ -1065,12 +1101,11 @@ async def send_main_menu(callback: CallbackQuery, lang: str, is_premium: bool):
 
 
 # ============================================================
-# START / WELCOME (как на фото)
+# START / STATS
 # ============================================================
 @dp.message(CommandStart())
 async def start(message: Message):
     name = html.escape(message.from_user.first_name or "friend")
-    # Определяем язык для приветствия (по текущему языку юзера, по умолчанию en как на фото)
     user = await get_user(message.from_user.id)
     lang = user["lang"] if user["lang"] in TEXTS else "en"
     t = TEXTS[lang]
@@ -1091,6 +1126,143 @@ async def start(message: Message):
         await message.answer(caption, reply_markup=build_lang_kb(), parse_mode="HTML")
 
 
+def _fmt_sec_age(sec: float) -> str:
+    sec = int(sec)
+    if sec < 60:
+        return f"{sec} сек"
+    if sec < 3600:
+        return f"{sec // 60} мин"
+    if sec < 86400:
+        return f"{sec // 3600} ч"
+    return f"{sec // 86400} д"
+
+
+def _human_size(n: int) -> str:
+    if n < 1024: return f"{n} B"
+    if n < 1024 * 1024: return f"{n / 1024:.1f} KB"
+    if n < 1024 * 1024 * 1024: return f"{n / 1024 / 1024:.2f} MB"
+    return f"{n / 1024 / 1024 / 1024:.2f} GB"
+
+
+async def collect_stats() -> dict:
+    now_iso = datetime.now(timezone.utc).isoformat()
+    day_ago_iso = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute("SELECT COUNT(*) FROM users") as cur:
+            total_users = (await cur.fetchone())[0]
+
+        async with db.execute(
+            "SELECT COUNT(*) FROM users WHERE is_premium = 1 AND "
+            "(premium_until IS NULL OR premium_until > ?)",
+            (now_iso,)
+        ) as cur:
+            premium_active = (await cur.fetchone())[0]
+
+        async with db.execute(
+            "SELECT COUNT(*) FROM users WHERE trial_used = 1"
+        ) as cur:
+            trial_used = (await cur.fetchone())[0]
+
+        async with db.execute(
+            "SELECT COUNT(*) FROM users WHERE created_at IS NOT NULL AND created_at > ?",
+            (day_ago_iso,)
+        ) as cur:
+            new_24h = (await cur.fetchone())[0]
+
+        async with db.execute(
+            "SELECT COUNT(*) FROM alerts WHERE is_active = 1"
+        ) as cur:
+            active_alerts = (await cur.fetchone())[0]
+
+        async with db.execute(
+            "SELECT COUNT(DISTINCT user_id) FROM alerts WHERE is_active = 1"
+        ) as cur:
+            users_with_alerts = (await cur.fetchone())[0]
+
+        async with db.execute(
+            "SELECT COUNT(*) FROM user_seen_pairs"
+        ) as cur:
+            seen_pairs = (await cur.fetchone())[0]
+
+        async with db.execute(
+            "SELECT COUNT(*) FROM ai_history WHERE role = 'user' AND created_at > ?",
+            (day_ago_iso,)
+        ) as cur:
+            ai_24h = (await cur.fetchone())[0]
+
+    db_size = 0
+    if os.path.exists(DB_PATH):
+        try:
+            db_size = os.path.getsize(DB_PATH)
+        except Exception:
+            db_size = 0
+
+    cache_age = time.time() - _PAIRS_CACHE["ts"] if _PAIRS_CACHE["ts"] else -1
+
+    return {
+        "total_users": total_users,
+        "premium_active": premium_active,
+        "trial_used": trial_used,
+        "new_24h": new_24h,
+        "active_alerts": active_alerts,
+        "users_with_alerts": users_with_alerts,
+        "seen_pairs": seen_pairs,
+        "ai_24h": ai_24h,
+        "pairs_in_cache": len(_PAIRS_CACHE["data"]),
+        "cache_age": cache_age,
+        "db_size": db_size,
+    }
+
+
+@dp.message(Command("stats"))
+async def cmd_stats(message: Message, state: FSMContext):
+    await state.clear()
+
+    user = await get_user(message.from_user.id)
+    lang = user["lang"] if user["lang"] in TEXTS else "en"
+    t = TEXTS[lang]
+
+    if ADMIN_IDS and message.from_user.id not in ADMIN_IDS:
+        await message.answer(t["stats_no_access"])
+        return
+    if not ADMIN_IDS:
+        await message.answer(t["stats_no_access"])
+        return
+
+    s = await collect_stats()
+
+    if s["cache_age"] >= 0:
+        cache_age_str = _fmt_sec_age(s["cache_age"])
+    else:
+        cache_age_str = "—"
+
+    text = (
+        f"{t['stats_title']}\n"
+        f"━━━━━━━━━━━━━\n\n"
+        f"{t['stats_users'].format(n=s['total_users'])}\n"
+        f"{t['stats_premium'].format(n=s['premium_active'])}\n"
+        f"{t['stats_trial'].format(n=s['trial_used'])}\n"
+        f"{t['stats_new24'].format(n=s['new_24h'])}\n\n"
+        f"{t['stats_alerts'].format(n=s['active_alerts'])}\n"
+        f"{t['stats_users_with_alerts'].format(n=s['users_with_alerts'])}\n"
+        f"{t['stats_seen_pairs'].format(n=s['seen_pairs'])}\n"
+        f"{t['stats_ai24'].format(n=s['ai_24h'])}\n\n"
+        f"{t['stats_cache'].format(n=s['pairs_in_cache'])}\n"
+        f"{t['stats_cache_age'].format(age=cache_age_str)}\n"
+        f"{t['stats_db_size'].format(size=_human_size(s['db_size']))}\n\n"
+        f"{t['stats_time'].format(now=datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC'))}"
+    )
+
+    try:
+        await message.answer(text, parse_mode="HTML", disable_web_page_preview=True)
+    except Exception:
+        await message.answer(_truncate(text, 4096))
+
+
+# ============================================================
+# CALLBACKS
+# ============================================================
 @dp.callback_query(F.data.startswith("setlang_"))
 async def setlang(callback: CallbackQuery, state: FSMContext):
     await state.clear()
@@ -1136,9 +1308,6 @@ async def change_lang(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
 
 
-# ============================================================
-# NEW PAIRS
-# ============================================================
 @dp.callback_query(F.data == "new_pairs")
 async def new_pairs_handler(callback: CallbackQuery, state: FSMContext):
     await state.clear()
@@ -1215,9 +1384,6 @@ async def show_new_pairs(callback: CallbackQuery, user: dict):
     await send_menu(callback, text, kb, IMG_NEW)
 
 
-# ============================================================
-# SMART MONEY
-# ============================================================
 @dp.callback_query(F.data == "smart_money")
 async def smart_money_handler(callback: CallbackQuery, state: FSMContext):
     await state.clear()
@@ -1254,9 +1420,6 @@ async def smart_money_handler(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
 
 
-# ============================================================
-# TOP LISTS
-# ============================================================
 async def show_top(callback: CallbackQuery, title_key: str, sort_key: str,
                    reverse: bool, img: str):
     user = await get_user(callback.from_user.id)
@@ -1302,7 +1465,7 @@ async def top_loss(callback: CallbackQuery):
 
 
 # ============================================================
-# ALERTS (multi-alert)
+# ALERTS
 # ============================================================
 async def build_alerts_view(user_id: int, lang: str):
     t = TEXTS[lang]
@@ -1547,7 +1710,7 @@ async def successful_payment(message: Message):
 
 
 # ============================================================
-# TOKEN SCAN
+# SCAN
 # ============================================================
 @dp.callback_query(F.data == "scan_token")
 async def scan_token(callback: CallbackQuery, state: FSMContext):
@@ -1625,7 +1788,7 @@ async def scan_waiting_mint(message: Message, state: FSMContext):
 
 
 # ============================================================
-# AUTO NOTIFY (1 min scheduler; free every 5 min, premium every 1 min)
+# AUTO NOTIFY
 # ============================================================
 async def auto_notify_new():
     try:
@@ -1643,7 +1806,6 @@ async def auto_notify_new():
                 users = await cur.fetchall()
 
         for uid, lang, is_prem_db, prem_until, last_ts in users:
-            # определяем премиум
             if uid in ADMIN_IDS:
                 is_prem = True
             else:
@@ -1680,7 +1842,6 @@ async def auto_notify_new():
                 if any(p["liquidity"] >= th for th in thresholds):
                     new_for_user.append(p)
 
-            # обновляем last_notify_ts даже если пусто, чтобы не спамить проверками
             async with aiosqlite.connect(DB_PATH) as db:
                 await db.execute(
                     "UPDATE users SET last_notify_ts = ? WHERE user_id = ?",
@@ -1725,7 +1886,7 @@ async def auto_notify_new():
 
 
 # ============================================================
-# FREE TEXT -> AI (registered last; only when no FSM state)
+# AI FREE TEXT (registered LAST)
 # ============================================================
 @dp.message(StateFilter(None), F.text)
 async def on_text(message: Message):
@@ -1776,7 +1937,7 @@ async def main():
     await set_commands()
     scheduler.add_job(auto_notify_new, "interval", minutes=1)
     scheduler.start()
-    logger.info("Solana Crypto Scout (Premium) started")
+    logger.info("Solana Crypto Scout (Premium + /stats) started")
     await dp.start_polling(bot)
 
 
